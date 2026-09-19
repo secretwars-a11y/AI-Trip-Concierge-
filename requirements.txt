@@ -1,0 +1,14 @@
+fastapi==0.115.0
+uvicorn==0.30.6
+httpx==0.27.2
+python-dotenv==1.0.1
+ngrok
+
+langchain-openai
+langchain-community
+langchain-text-splitters
+langchain-core
+langchain-chroma
+chromadb
+geopy
+pydantic
