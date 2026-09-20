@@ -1,19 +1,3 @@
-"""
-main.py
-
-The Presentation Layer (Module C).
-
-Flow for every incoming Telegram message:
-    Telegram  --POST-->  /webhook  --calls-->  agent_interface.get_agent_response()
-                                    --sends reply via-->  telegram_client.send_message()
-
-Run locally with:
-    uvicorn main:app --reload --port 8000
-
-Then expose it publicly (e.g. with ngrok) and point Telegram's webhook
-at it using set_webhook.py -- see README.md for the full walkthrough.
-"""
-
 import os
 import time
 from collections import defaultdict, deque
@@ -31,10 +15,6 @@ app = FastAPI(title="Trip Concierge - Module C")
 WEBHOOK_SECRET = os.environ["TELEGRAM_WEBHOOK_SECRET"]
 RATE_LIMIT = int(os.environ.get("MAX_MESSAGES_PER_USER_PER_MINUTE", "10"))
 
-# Flaw 6 mitigation: simple per-user rate limiting so a misbehaving
-# client (or someone spamming the public webhook URL) can't run up
-# your LLM API bill. In-memory is fine for a hackathon; swap for
-# Redis if this ever needs to survive multiple server instances.
 _recent_messages: dict[int, deque] = defaultdict(deque)
 
 
@@ -60,15 +40,7 @@ async def telegram_webhook(
     request: Request,
     x_telegram_bot_api_secret_token: str | None = Header(default=None),
 ):
-    """
-    Telegram POSTs every incoming update here.
-
-    Security check: Telegram includes the secret token we registered
-    via set_webhook() in a custom header on every request. If it's
-    missing or wrong, this isn't really Telegram calling us -- reject it.
-    This is what stops a random person from hitting your public URL
-    directly and triggering LLM calls on your dime.
-    """
+    
     if x_telegram_bot_api_secret_token != WEBHOOK_SECRET:
         raise HTTPException(status_code=403, detail="Invalid secret token")
 
@@ -76,8 +48,7 @@ async def telegram_webhook(
 
     message = update.get("message")
     if not message or "text" not in message:
-        # Telegram sends other update types too (edited messages, stickers,
-        # etc.) -- we only care about plain text messages for the MVP.
+        
         return {"ok": True}
 
     chat_id = message["chat"]["id"]

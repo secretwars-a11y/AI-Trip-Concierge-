@@ -10,72 +10,6 @@ from langchain_core.output_parsers import StrOutputParser
 
 load_dotenv()
 
-# loader = JSONLoader(
-#     file_path = "india_tourism_dataset.json",
-#     jq_schema = ".[]",
-#     text_content = False
-# )
-
-# documents = loader.load()
-
-# # for doc in documents:
-# #     print(doc)
-
-
-# # print("Documents:", len(documents))
-# # print("Chunks:", len(chunks))
-
-# # for i, chunk in enumerate(chunks[:5]):
-# #     print(f"\n--- Chunk {i+1} ---")
-# #     print(chunk.page_content)
-# #     print("Metadata:", chunk.metadata)
-
-# clean_documents = []
-
-# for doc in documents:
-
-#     # Convert the JSON string back into a Python dictionary
-#     data = json.loads(doc.page_content)
-
-#     # Convert dictionary into readable text
-#     clean_text = json_to_text(data)
-
-#     # Keep useful metadata
-#     metadata = {
-#     "source": "india_tourism_dataset.json",
-#     "destination_id": data.get("id"),
-#     "state": data.get("state"),
-#     "district": data.get("district"),
-#     "latitude": data.get("coordinates", {}).get("latitude"),
-#     "longitude": data.get("coordinates", {}).get("longitude"),
-#     }
-
-#     clean_documents.append(
-#         Document(
-#             page_content=clean_text,
-#             metadata=metadata
-#         )
-#     )
-
-# # print(len(clean_documents))
-# # print(clean_documents[0].page_content)
-
-# # text_splitter = RecursiveCharacterTextSplitter(
-# #     chunk_size=1500,
-# #     chunk_overlap=200
-# # )
-
-# # chunks = text_splitter.split_documents(clean_documents)
-
-# chunks = clean_documents
-
-# print("Number of documents:", len(chunks))
-
-# print("Documents:", len(clean_documents))
-# print("Chunks:", len(chunks))
-
-# print(chunks[0].page_content)
-
 embeddings = OpenAIEmbeddings()
 
 vectorstore = Chroma(
@@ -104,14 +38,6 @@ def format_nearby_docs(results):
         f"{doc.page_content}"
         for doc, distance in results
     )
-
-# query = "Name some primary attractions of Goa?"
-
-# results = retriever.invoke(query)
-
-# for doc in results:
-#     print(doc.page_content)
-#     print(doc.metadata)
 
 llm = ChatOpenAI(
     model="gpt-4.1-mini",
@@ -262,8 +188,6 @@ User Question:
 Answer:
 """)
 
-from geopy.distance import geodesic
-
 def calculate_distance(user_lat, user_lon, doc):
 
     destination_lat = doc.metadata.get("latitude")
@@ -365,22 +289,6 @@ def nearby_chain(query, user_lat, user_lon):
         "question": query
     })
 
-# def format_docs(docs):
-#     return "\n\n".join(doc.page_content for doc in docs)
-
-# rag_chain = (
-#     {
-#         "context": retriever | format_docs, "question": RunnablePassthrough()
-#     }
-#     | prompt
-#     | llm
-# )
-
-# response = rag_chain.invoke(
-#     "Name some primary attractions in Jaipur."
-# )
-
-# print(response.content)
 
 def answer_query(
     query,
@@ -418,8 +326,6 @@ def answer_query(
             user_lon
         )
 
-# response = answer_query("Plan a 3-day itinenary for Ladakh.")
-# print(response.content)
 
 
 
