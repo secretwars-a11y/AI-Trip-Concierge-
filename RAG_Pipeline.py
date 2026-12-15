@@ -7,15 +7,22 @@ from pydantic import BaseModel
 from typing import Literal
 from geopy.distance import geodesic
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.messages import AIMessage
+import os
 
 load_dotenv()
+
+CHROMA_DIR = os.environ.get(
+    "CHROMA_DIR",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "chroma_db"),
+)
 
 embeddings = OpenAIEmbeddings()
 
 vectorstore = Chroma(
     embedding_function = embeddings,
-    persist_directory="./chroma_db",
-collection_name="my_rag_collection"
+    persist_directory=CHROMA_DIR,
+    collection_name="my_rag_collection"
 )
 
 retriever = vectorstore.as_retriever(
@@ -318,7 +325,11 @@ def answer_query(
     elif query_type == "nearby":
 
         if user_lat is None or user_lon is None:
-            return "Your location is required for a nearby search."
+            return AIMessage(content=(
+                "To find places near you, please share your location: "
+                "tap the 📎 attachment icon in Telegram → Location, "
+                "then ask me again."
+            ))
 
         return nearby_chain(
             contextualized_query,
@@ -326,12 +337,5 @@ def answer_query(
             user_lon
         )
 
-
-
-
-
-
-
-
-
-
+    # Fallback (should not happen, but never return None to the caller)
+    return qa_chain.invoke(contextualized_query)

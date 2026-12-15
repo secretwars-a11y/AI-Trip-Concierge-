@@ -83,6 +83,8 @@ Telegram Bot API  ──(webhook)──▶  FastAPI server (main.py)
 | `agent_interface.py` | C ↔ B | The seam between the two modules. Implements `get_agent_response()`: keeps per-`chat_id` conversation history in memory, handles `/start`, calls the RAG pipeline's `answer_query()` with that history, times the call, and falls back to a friendly error message if anything throws. See [the contract](#the-module-b--module-c-contract) below. |
 | `set_webhook.py` | C | One-time script that tells Telegram where to POST incoming messages. |
 | `RAG_Pipeline.py` | B | The RAG engine: query routing, contextualization, retrieval, and the three answer-generation chains (Q&A, itinerary, nearby). |
+| `ingest.py` | B | Builds the Chroma vector store from `india_tourism_dataset.json` (one document per destination, with lat/lon metadata). Runs automatically on server start if the store is empty. |
+| `render.yaml` | — | Render Blueprint for one-click deployment. |
 | `requirements.txt` | — | Python dependencies for both modules. |
 | `.gitignore` | — | Standard ignores (env files, virtualenvs, vector store cache, etc.). |
 
@@ -207,7 +209,15 @@ See [Environment variables](#environment-variables) below for the full list.
    python set_webhook.py
    ```
 
-4. **Test it** — open your bot in Telegram and send it a message. Sending `/start` returns the canned welcome; anything else is routed through the RAG pipeline (query rewriting → routing → retrieval → generation), so make sure `OPENAI_API_KEY` is set and the Chroma vector store at `./chroma_db` has been populated with tourism data before testing real queries — otherwise the bot will reply with its graceful error message.
+4. **Test it** — open your bot in Telegram and send it a message. Sending `/start` returns the canned welcome; anything else is routed through the RAG pipeline (query rewriting → routing → retrieval → generation), so make sure `OPENAI_API_KEY` is set. The Chroma vector store at `./chroma_db` is built from `india_tourism_dataset.json` automatically on first start (or run `python ingest.py --rebuild`). To use "near me" questions, share your location with the bot first.
+
+## Deploying to Render
+
+1. In Render, choose **New → Blueprint** and select this repository (it reads `render.yaml`).
+2. Fill in `TELEGRAM_BOT_TOKEN`, `OPENAI_API_KEY` and `TELEGRAM_WEBHOOK_SECRET` (letters, digits, `_` and `-` only).
+3. Deploy. On startup the server builds the knowledge base and registers the Telegram webhook at `https://<your-service>.onrender.com/webhook` automatically (using Render's `RENDER_EXTERNAL_URL`), so `set_webhook.py` isn't needed.
+
+Notes: Render's disk is wiped on every deploy and restart, so the vector store is rebuilt each time (100 small embeddings, a fraction of a cent). On the free plan the service sleeps after ~15 minutes idle; the first message after that takes up to a minute while it wakes. Conversation history and shared locations are in memory, so they reset when it sleeps.
 
 ## Design notes & trade-offs
 
